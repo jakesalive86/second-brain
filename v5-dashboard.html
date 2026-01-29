@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Second Brain — Mission Control</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    --bg-deep: #0b0e14;
+    --bg: #0f1219;
+    --bg2: #151a24;
+    --bg3: #1c2230;
+    --fg: #8b95a5;
+    --fg2: #c5cdd8;
+    --fg3: #e8ecf0;
+    --accent: #3b82f6;
+    --accent2: #60a5fa;
+    --accent-soft: #1e3a5f;
+    --border: #1e2535;
+    --green: #10b981;
+    --green-soft: #0d3028;
+    --orange: #f59e0b;
+    --orange-soft: #3d2e0a;
+    --pink: #ec4899;
+    --pink-soft: #3d1030;
+    --purple: #8b5cf6;
+    --purple-soft: #2a1a4a;
+    --red: #ef4444;
+    --cyan: #06b6d4;
+    --cyan-soft: #0a2d35;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+    background: var(--bg-deep);
+    color: var(--fg);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow: hidden;
+  }
+  /* Top bar */
+  .topbar {
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+  .topbar .logo {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--accent2);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    letter-spacing: 0.5px;
+  }
+  .topbar .logo .dot {
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--green);
+  }
+  /* Stats */
+  .stats {
+    display: flex;
+    gap: 20px;
+    margin-left: 24px;
+  }
+  .stat {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat .stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--fg3);
+  }
+  .stat .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--fg);
+    line-height: 1.3;
+  }
+  .stat .stat-icon {
+    font-size: 18px;
+  }
+  .stat-divider {
+    width: 1px;
+    height: 28px;
+    background: var(--border);
+  }
+  /* Search */
+  .topbar .search { flex: 1; max-width: 350px; margin-left: auto; }
+  .topbar .search input {
+    width: 100%;
+    padding: 8px 14px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--fg2);
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+  }
+  .topbar .search input:focus { border-color: var(--accent); }
+  .topbar .search input::placeholder { color: #4a5568; }
+  /* Tag filter bar */
+  .filter-bar {
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 20px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .filter-chip {
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--fg);
+    transition: all 0.15s;
+  }
+  .filter-chip:hover { border-color: var(--accent); color: var(--accent2); }
+  .filter-chip.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent2); }
+  /* Main layout */
+  .layout {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+  /* Left panel — calendar */
+  .left-panel {
+    width: 340px;
+    min-width: 340px;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 16px 20px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--fg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-header .badge {
+    background: var(--accent-soft);
+    color: var(--accent2);
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+  }
+  /* Calendar */
+  .calendar {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .cal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .cal-header .month {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--fg2);
+  }
+  .cal-header button {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    color: var(--fg);
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    text-align: center;
+    font-size: 12px;
+  }
+  .cal-grid .day-name {
+    color: #4a5568;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 4px;
+    text-transform: uppercase;
+  }
+  .cal-grid .day {
+    padding: 6px 4px;
+    border-radius: 6px;
+    cursor: default;
+    color: var(--fg);
+    position: relative;
+  }
+  .cal-grid .day.has-entry { color: var(--fg2); cursor: pointer; font-weight: 600; }
+  .cal-grid .day.has-entry::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px; height: 4px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+  .cal-grid .day.has-entry:hover { background: var(--accent-soft); }
+  .cal-grid .day.today { background: var(--accent-soft); color: var(--accent2); font-weight: 700; }
+  .cal-grid .day.other-month { color: #2a3040; }
+  /* Doc list in left panel */
+  .doc-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+  .doc-list::-webkit-scrollbar { width: 4px; }
+  .doc-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .doc-list-item {
+    padding: 12px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 4px;
+    border: 1px solid transparent;
+  }
+  .doc-list-item:hover { background: var(--bg2); border-color: var(--border); }
+  .doc-list-item.active { background: var(--bg3); border-color: var(--accent); }
+  .doc-list-item .item-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .doc-list-item .item-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fg2);
+  }
+  .doc-list-item .item-date {
+    font-size: 10px;
+    color: #4a5568;
+  }
+  .doc-list-item .item-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  .doc-list-item .item-tag {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .tag-poker { background: var(--orange-soft); color: var(--orange); }
+  .tag-linguistics, .tag-research { background: var(--green-soft); color: var(--green); }
+  .tag-ai, .tag-clawdbot, .tag-dev { background: var(--purple-soft); color: var(--purple); }
+  .tag-health, .tag-diet { background: var(--pink-soft); color: var(--pink); }
+  .tag-journal, .tag-daily { background: var(--cyan-soft); color: var(--cyan); }
+  .tag-default { background: var(--bg3); color: var(--fg); }
+  /* Right panel — doc viewer */
+  .right-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .doc-viewer-header {
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg);
+  }
+  .doc-viewer-header h2 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--fg3);
+    margin-bottom: 8px;
+  }
+  .doc-viewer-header .meta {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--fg);
+    flex-wrap: wrap;
+  }
+  .doc-viewer-header .meta .tag-pill {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .doc-viewer {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px;
+  }
+  .doc-viewer::-webkit-scrollbar { width: 4px; }
+  .doc-viewer::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  /* Content */
+  .content h1,.content h2,.content h3 { color: var(--fg3); margin: 24px 0 12px; }
+  .content h1 { font-size: 20px; }
+  .content h2 { font-size: 17px; }
+  .content h3 { font-size: 14px; }
+  .content p { margin: 10px 0; }
+  .content ul,.content ol { margin: 10px 0; padding-left: 22px; }
+  .content li { margin: 4px 0; }
+  .content code {
+    background: var(--bg3);
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-family: 'SF Mono','Fira Code', monospace;
+    font-size: 12px;
+    color: var(--accent2);
+  }
+  .content pre {
+    background: var(--bg-deep);
+    padding: 14px;
+    border-radius: 8px;
+    overflow-x: auto;
+    margin: 14px 0;
+    border: 1px solid var(--border);
+  }
+  .content pre code { background: none; padding: 0; }
+  .content blockquote {
+    border-left: 3px solid var(--accent);
+    padding: 10px 14px;
+    background: var(--accent-soft);
+    border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+  }
+  .content strong { color: var(--fg2); }
+  .content a { color: var(--accent2); text-decoration: none; }
+  .content table { border-collapse: collapse; margin: 14px 0; width: 100%; }
+  .content th,.content td { border: 1px solid var(--border); padding: 7px 10px; text-align: left; font-size: 12px; }
+  .content th { background: var(--bg2); color: var(--fg2); font-weight: 600; }
+  .content hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+  /* Empty */
+  .empty-viewer {
+    flex: 1;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    color: #2a3040;
+    gap: 12px;
+  }
+  .empty-viewer .icon { font-size: 48px; opacity: 0.4; }
+  /* Tags breakdown mini chart */
+  .tags-breakdown {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .tags-breakdown .tb-item {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 10px; color: var(--fg);
+  }
+  .tags-breakdown .tb-dot {
+    width: 8px; height: 8px; border-radius: 2px;
+  }
+  /* Mobile */
+  @media (max-width: 900px) {
+    .left-panel { display: none; }
+    .stats { display: none; }
+    .topbar .search { max-width: none; margin-left: 0; flex: 1; }
+    .doc-viewer { padding: 20px; }
+    .doc-viewer-header { padding: 16px 20px; }
+    .layout { flex-direction: column; }
+    .mobile-doc-list { display: block !important; }
+  }
+  .mobile-doc-list { display: none; padding: 8px; background: var(--bg); border-bottom: 1px solid var(--border); overflow-x: auto; white-space: nowrap; }
+  .mobile-doc-list .mdl-item {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 8px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--fg2);
+    margin-right: 6px;
+  }
+  .mobile-doc-list .mdl-item.active { border-color: var(--accent); background: var(--accent-soft); }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">
+    <span class="dot"></span>
+    SECOND BRAIN
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="search">
+    <input type="text" id="search" placeholder="⌘K  Search documents..." oninput="filterAll()">
+  </div>
+</div>
+<div class="filter-bar" id="filterBar"></div>
+<div class="mobile-doc-list" id="mobileDocList"></div>
+<div class="layout">
+  <div class="left-panel">
+    <div class="panel-header">
+      📅 Calendar & Documents <span class="badge" id="docCountBadge"></span>
+    </div>
+    <div class="calendar" id="calendar"></div>
+    <div class="doc-list" id="docList"></div>
+  </div>
+  <div class="right-panel" id="rightPanel">
+    <div class="empty-viewer">
+      <div class="icon">📡</div>
+      <div>Select a document to view</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DOCS = [
+  {
+    id: 'poker-club',
+    title: 'Poker Club Season Planning',
+    date: '2026-01-25',
+    tags: ['poker', 'planning', 'club'],
+    body: `## Season 3 Structure\n\nWe need to lock down the format for the next season.\n\n### Format Options\n- **10-week season** with points leaderboard\n- Buy-in: $20/session, $50 for finale\n- Top 3 on leaderboard get into the finale freeroll\n\n### Player Management\n- Cap at 9 per table, 2 tables max\n- Waitlist system via group chat\n- Late registration: first 3 levels only\n\n### Action Items\n- [ ] Poll the group on preferred night (Thurs vs Fri)\n- [ ] Order new chip set\n- [ ] Update the spreadsheet tracker\n- [ ] Draft season rules document\n\n> "The money you save by folding bad hands is worth just as much as the money you win by playing good ones."\n\n### Blind Structure\n| Level | Small | Big | Duration |\n|-------|-------|-----|----------|\n| 1     | 25    | 50  | 20 min   |\n| 2     | 50    | 100 | 20 min   |\n| 3     | 75    | 150 | 20 min   |\n| 4     | 100   | 200 | 15 min   |\n| 5     | 150   | 300 | 15 min   |`
+  },
+  {
+    id: 'linguistics',
+    title: 'Morphosyntactic Alignment Research',
+    date: '2026-01-22',
+    tags: ['linguistics', 'research', 'typology'],
+    body: `## Ergative-Absolutive Patterns in Basque\n\nInteresting findings from the Hualde (2003) corpus analysis:\n\n### Key Observations\n- Basque maintains a **tripartite system** in some dialects\n- The ergative marker \`-k\` appears consistently in transitive subjects\n- Absolutive (unmarked) serves as both intransitive S and transitive O\n\n### Cross-linguistic Comparison\n1. **Dyirbal** — strict syntactic ergativity\n2. **Hindi-Urdu** — split based on aspect (perfective = ergative)\n3. **Georgian** — splits across tense/aspect series\n4. **Basque** — morphologically ergative, syntactically mixed\n\n### Questions for Dr. Vasquez\n- How does the auxiliary verb agreement pattern interact with case marking?\n- Are there corpus frequency data for split-S constructions?\n- Connection to Greenberg's Universal 38?\n\n### Reading Queue\n- Dixon (1994) *Ergativity* — ch. 4-6\n- Coon (2013) on Mayan TAM splits\n- Polinsky (2016) deconstructing ergativity`
+  },
+  {
+    id: 'clawdbot-dev',
+    title: 'Clawdbot Development Notes',
+    date: '2026-01-27',
+    tags: ['clawdbot', 'dev', 'ai'],
+    body: `## Current Architecture\n\n### Components\n- **Gateway**: Node.js daemon managing connections\n- **Channels**: Telegram (primary), Discord (secondary)\n- **Tools**: Browser control, file ops, shell exec, web search\n- **Canvas**: HTML rendering for rich output\n- **Nodes**: Paired devices (phone, desktop)\n\n### Second Brain Integration\n- Daily journal entries\n- Research notes\n- Project documentation\n- Quick capture / fleeting notes\n\n### Architecture Ideas\n\`\`\`\nbrain/\n├── journal/\n├── research/\n├── projects/\n└── inbox/\n\`\`\`\n\n### Next Steps\n- [ ] Build prototype viewer UIs\n- [ ] Implement markdown file watcher\n- [ ] Add Telegram quick-capture command\n- [ ] Graph view of linked notes\n- [ ] Daily review automation`
+  },
+  {
+    id: 'health-tracking',
+    title: 'Diet & Health Protocol',
+    date: '2026-01-20',
+    tags: ['health', 'diet', 'tracking'],
+    body: `## Current Protocol — January 2026\n\n### Diet\n- Target: 180g protein/day\n- Eating window: 11am - 7pm (16:8)\n- Staples: chicken thighs, eggs, Greek yogurt, protein shakes\n\n### Supplements\n- Creatine: 5g daily\n- Vitamin D: 5000 IU (winter)\n- Magnesium glycinate: 400mg before bed\n- Fish oil: 2g EPA/DHA\n\n### Exercise\n- 3x/week lifting (PPL split)\n- 2x/week walking (30+ min)\n- 1x/week basketball (goal)\n\n### Metrics\n- **Weight**: weekly average\n- **Sleep**: 7+ hours target\n- **Energy**: subjective 1-10 daily\n- **Lifts**: progressive overload\n\n### Notes\nMagnesium has improved sleep. ~6.2 → ~7.1 hrs avg.\n\n> Blood panel scheduled for February 15th`
+  },
+  {
+    id: 'ai-setup',
+    title: 'AI Assistant Ecosystem Setup',
+    date: '2026-01-28',
+    tags: ['ai', 'setup', 'tools'],
+    body: `## My AI Stack\n\n### Primary: Clawdbot (Claude)\n- Running via Telegram\n- Model: Claude Opus 4.5\n- Custom tools and canvas rendering\n\n### Use Cases\n1. **Coding assistant** — refactoring, debugging\n2. **Research** — web searches, summarization\n3. **Writing** — drafts, editing\n4. **System admin** — shell commands, file ops\n5. **Personal assistant** — reminders, tracking\n\n### Prompt Engineering Notes\n- Claude works best with clear, structured prompts\n- \`AGENTS.md\` and \`TOOLS.md\` pattern works well\n\n### Cost Tracking\n| Month | API Calls | Cost |\n|-------|-----------|------|\n| Nov   | ~2,400    | $85  |\n| Dec   | ~3,100    | $112 |\n| Jan   | ~3,800    | $140 |\n\nCosts going up but so is productivity.`
+  },
+  {
+    id: 'journal-0128',
+    title: 'Journal — 2026-01-28',
+    date: '2026-01-28',
+    tags: ['journal', 'daily'],
+    body: `## Wednesday, January 28\n\n### Morning\nWoke up at 7:15, decent sleep (7.2 hrs). Coffee and eggs. 18°F — classic Colorado January.\n\n### Work\n- Clawdbot improvements\n- Second Brain viewer prototyping\n- Goal: pleasant browsing for all notes, journals, research\n\n### Afternoon\n- Poker club poll: Thursday winning\n- Dixon ergativity ch. 4-5\n- Push day at gym (bench, OHP, lateral raises, triceps)\n\n### Evening\n- Chicken stir fry, hit protein target\n- 2 SNGs (1st and 4th)\n- Brain prototype designs\n\n### Thoughts\nMaybe building my own viewer that renders markdown files is the move. Plain \`.md\` files, Clawdbot manages them.\n\n> "The best system is the one you actually use."`
+  }
+];
+
+let currentDoc = null;
+let activeFilter = null;
+
+// Tag colors
+const tagColorMap = {
+  poker: 'tag-poker', planning: 'tag-poker', club: 'tag-poker',
+  linguistics: 'tag-linguistics', research: 'tag-research', typology: 'tag-linguistics',
+  clawdbot: 'tag-clawdbot', dev: 'tag-dev', ai: 'tag-ai',
+  health: 'tag-health', diet: 'tag-diet', tracking: 'tag-health',
+  journal: 'tag-journal', daily: 'tag-daily',
+  setup: 'tag-ai', tools: 'tag-ai',
+};
+
+function getTagClass(tag) { return tagColorMap[tag] || 'tag-default'; }
+
+// Stats
+function renderStats() {
+  const allTags = DOCS.flatMap(d => d.tags);
+  const tagCounts = {};
+  allTags.forEach(t => tagCounts[t] = (tagCounts[t] || 0) + 1);
+  const thisWeek = DOCS.filter(d => {
+    const dd = new Date(d.date);
+    const now = new Date('2026-01-28');
+    return (now - dd) < 7 * 86400000;
+  }).length;
+
+  document.getElementById('stats').innerHTML = `
+    <span class="stat">
+      <span class="stat-icon">📄</span>
+      <span class="stat-value">${DOCS.length}</span>
+      <span class="stat-label">Total<br>Docs</span>
+    </span>
+    <span class="stat-divider"></span>
+    <span class="stat">
+      <span class="stat-icon">📅</span>
+      <span class="stat-value">${thisWeek}</span>
+      <span class="stat-label">This<br>Week</span>
+    </span>
+    <span class="stat-divider"></span>
+    <span class="stat">
+      <span class="stat-icon">🏷️</span>
+      <span class="stat-value">${Object.keys(tagCounts).length}</span>
+      <span class="stat-label">Unique<br>Tags</span>
+    </span>
+  `;
+}
+
+// Filter bar
+function renderFilterBar() {
+  const allTags = [...new Set(DOCS.flatMap(d => d.tags))].sort();
+  document.getElementById('filterBar').innerHTML =
+    `<span class="filter-chip ${!activeFilter ? 'active' : ''}" onclick="setFilter(null)">All</span>` +
+    allTags.map(t => `<span class="filter-chip ${activeFilter === t ? 'active' : ''}" onclick="setFilter('${t}')">#${t}</span>`).join('');
+}
+
+function setFilter(f) { activeFilter = f; renderFilterBar(); renderDocList(); }
+
+// Calendar
+function renderCalendar() {
+  const entryDates = new Set(DOCS.map(d => d.date));
+  const year = 2026, month = 0; // January 2026
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const daysInPrev = new Date(year, month, 0).getDate();
+  const dayNames = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+
+  let cells = dayNames.map(d => `<div class="day-name">${d}</div>`).join('');
+  // Previous month days
+  for (let i = firstDay - 1; i >= 0; i--) {
+    cells += `<div class="day other-month">${daysInPrev - i}</div>`;
+  }
+  // Current month
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `2026-01-${String(d).padStart(2, '0')}`;
+    const hasEntry = entryDates.has(dateStr);
+    const isToday = d === 28;
+    const classes = ['day', hasEntry ? 'has-entry' : '', isToday ? 'today' : ''].filter(Boolean).join(' ');
+    const onclick = hasEntry ? `onclick="selectByDate('${dateStr}')"` : '';
+    cells += `<div class="${classes}" ${onclick}>${d}</div>`;
+  }
+  // Next month
+  const totalCells = firstDay + daysInMonth;
+  const remaining = (7 - totalCells % 7) % 7;
+  for (let d = 1; d <= remaining; d++) {
+    cells += `<div class="day other-month">${d}</div>`;
+  }
+
+  document.getElementById('calendar').innerHTML = `
+    <div class="cal-header">
+      <button>◀</button>
+      <span class="month">January 2026</span>
+      <button>▶</button>
+    </div>
+    <div class="cal-grid">${cells}</div>
+  `;
+}
+
+function selectByDate(dateStr) {
+  const doc = DOCS.find(d => d.date === dateStr);
+  if (doc) selectDoc(doc.id);
+}
+
+// Doc list
+function getFilteredDocs() {
+  const q = document.getElementById('search').value.toLowerCase();
+  let docs = DOCS;
+  if (activeFilter) docs = docs.filter(d => d.tags.includes(activeFilter));
+  if (q) docs = docs.filter(d => d.title.toLowerCase().includes(q) || d.tags.some(t => t.includes(q)) || d.body.toLowerCase().includes(q));
+  return docs;
+}
+
+function renderDocList() {
+  const docs = getFilteredDocs();
+  document.getElementById('docCountBadge').textContent = docs.length;
+  document.getElementById('docList').innerHTML = docs.map(d => `
+    <div class="doc-list-item ${currentDoc?.id === d.id ? 'active' : ''}" onclick="selectDoc('${d.id}')">
+      <div class="item-top">
+        <span class="item-title">${d.title}</span>
+        <span class="item-date">${d.date}</span>
+      </div>
+      <div class="item-tags">
+        ${d.tags.map(t => `<span class="item-tag ${getTagClass(t)}">#${t}</span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+  // Mobile list
+  document.getElementById('mobileDocList').innerHTML = docs.map(d =>
+    `<span class="mdl-item ${currentDoc?.id === d.id ? 'active' : ''}" onclick="selectDoc('${d.id}')">${d.title.length > 20 ? d.title.slice(0,20)+'…' : d.title}</span>`
+  ).join('');
+}
+
+function selectDoc(id) {
+  currentDoc = DOCS.find(d => d.id === id);
+  document.getElementById('rightPanel').innerHTML = `
+    <div class="doc-viewer-header">
+      <h2>${currentDoc.title}</h2>
+      <div class="meta">
+        <span>📅 ${currentDoc.date}</span>
+        ${currentDoc.tags.map(t => `<span class="tag-pill ${getTagClass(t)}">#${t}</span>`).join('')}
+      </div>
+    </div>
+    <div class="doc-viewer">
+      <div class="content">${marked.parse(currentDoc.body)}</div>
+    </div>
+  `;
+  renderDocList();
+}
+
+function filterAll() { renderDocList(); }
+
+// Init
+renderStats();
+renderFilterBar();
+renderCalendar();
+renderDocList();
+</script>
+</body>
+</html>

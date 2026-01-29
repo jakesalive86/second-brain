@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Second Brain — Minimal Terminal</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --bg2: #111;
+    --fg: #b0b0b0;
+    --fg2: #e0e0e0;
+    --accent: #00ff88;
+    --accent2: #00cc6a;
+    --border: #222;
+    --tag-bg: #1a1a1a;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', 'Consolas', monospace;
+    background: var(--bg);
+    color: var(--fg);
+    height: 100vh;
+    display: flex;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  /* Sidebar */
+  .sidebar {
+    width: 280px;
+    min-width: 280px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .sidebar-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-header h1 {
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 400;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+  .sidebar-header .prompt {
+    color: #555;
+    font-size: 11px;
+    margin-top: 4px;
+  }
+  .search-box {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .search-box input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--fg2);
+    padding: 8px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 2px;
+    outline: none;
+  }
+  .search-box input:focus { border-color: var(--accent); }
+  .search-box input::placeholder { color: #444; }
+  .doc-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px 0;
+  }
+  .doc-list::-webkit-scrollbar { width: 4px; }
+  .doc-list::-webkit-scrollbar-thumb { background: #333; }
+  .doc-item {
+    padding: 10px 16px;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .doc-item:hover { background: rgba(0,255,136,0.03); border-left-color: #333; }
+  .doc-item.active { background: rgba(0,255,136,0.06); border-left-color: var(--accent); }
+  .doc-item .title {
+    color: var(--fg2);
+    font-size: 13px;
+    margin-bottom: 2px;
+  }
+  .doc-item .meta {
+    font-size: 11px;
+    color: #555;
+  }
+  .doc-item .tags { margin-top: 4px; }
+  .doc-item .tag {
+    display: inline-block;
+    font-size: 10px;
+    color: var(--accent2);
+    background: var(--tag-bg);
+    padding: 1px 6px;
+    margin-right: 4px;
+    border-radius: 2px;
+  }
+  /* Main */
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 40px 60px;
+    max-width: 800px;
+  }
+  .main::-webkit-scrollbar { width: 4px; }
+  .main::-webkit-scrollbar-thumb { background: #333; }
+  .doc-header {
+    margin-bottom: 32px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .doc-header h2 {
+    color: var(--accent);
+    font-weight: 400;
+    font-size: 20px;
+    margin-bottom: 8px;
+  }
+  .doc-header .date { color: #555; font-size: 12px; }
+  .doc-header .tags { margin-top: 8px; }
+  .doc-header .tag {
+    display: inline-block;
+    font-size: 11px;
+    color: var(--accent2);
+    background: var(--tag-bg);
+    padding: 2px 8px;
+    margin-right: 6px;
+    border-radius: 2px;
+  }
+  /* Markdown content */
+  .content h1, .content h2, .content h3 { color: var(--fg2); font-weight: 600; margin: 24px 0 12px; }
+  .content h1 { font-size: 18px; }
+  .content h2 { font-size: 16px; }
+  .content h3 { font-size: 14px; }
+  .content p { margin: 12px 0; }
+  .content ul, .content ol { margin: 12px 0; padding-left: 24px; }
+  .content li { margin: 4px 0; }
+  .content code {
+    background: #1a1a1a;
+    padding: 2px 6px;
+    border-radius: 2px;
+    font-size: 13px;
+    color: var(--accent);
+  }
+  .content pre {
+    background: #0d0d0d;
+    padding: 16px;
+    border-radius: 4px;
+    overflow-x: auto;
+    margin: 16px 0;
+    border: 1px solid var(--border);
+  }
+  .content pre code { background: none; padding: 0; }
+  .content blockquote {
+    border-left: 2px solid var(--accent);
+    padding-left: 16px;
+    color: #777;
+    margin: 16px 0;
+  }
+  .content strong { color: var(--fg2); }
+  .content a { color: var(--accent); text-decoration: none; }
+  .content a:hover { text-decoration: underline; }
+  .content hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+  /* Empty state */
+  .empty-state {
+    display: flex; align-items: center; justify-content: center;
+    height: 100%; color: #333; font-size: 13px;
+  }
+  /* Mobile */
+  @media (max-width: 768px) {
+    .sidebar { width: 100%; min-width: 100%; position: absolute; z-index: 10; height: 100vh; transform: translateX(-100%); transition: transform 0.2s; }
+    .sidebar.open { transform: translateX(0); }
+    .main { padding: 20px; }
+    .mobile-toggle {
+      display: block !important;
+      position: fixed; top: 12px; left: 12px; z-index: 20;
+      background: var(--bg2); border: 1px solid var(--border);
+      color: var(--accent); padding: 8px 12px; cursor: pointer;
+      font-family: inherit; font-size: 12px;
+    }
+  }
+  .mobile-toggle { display: none; }
+</style>
+</head>
+<body>
+<button class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰ menu</button>
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <h1>▸ second brain</h1>
+    <div class="prompt">~/brain $ ls -la</div>
+  </div>
+  <div class="search-box">
+    <input type="text" id="search" placeholder="grep -r '...'" oninput="filterDocs()">
+  </div>
+  <div class="doc-list" id="docList"></div>
+</aside>
+<main class="main" id="mainContent">
+  <div class="empty-state">select a document from the sidebar</div>
+</main>
+
+<script>
+const DOCS = [
+  {
+    id: 'poker-club',
+    title: 'Poker Club Season Planning',
+    date: '2026-01-25',
+    tags: ['poker', 'planning', 'club'],
+    body: `## Season 3 Structure
+
+We need to lock down the format for the next season. Current thinking:
+
+### Format Options
+- **10-week season** with points leaderboard
+- Buy-in: $20/session, $50 for finale
+- Top 3 on leaderboard get into the finale freeroll
+
+### Player Management
+- Cap at 9 per table, 2 tables max
+- Waitlist system via group chat
+- Late registration: first 3 levels only
+
+### Action Items
+- [ ] Poll the group on preferred night (Thurs vs Fri)
+- [ ] Order new chip set (the clay composites from Amazon)
+- [ ] Update the spreadsheet tracker
+- [ ] Draft season rules document
+
+> "The money you save by folding bad hands is worth just as much as the money you win by playing good ones."
+
+### Blind Structure
+| Level | Small | Big | Duration |
+|-------|-------|-----|----------|
+| 1     | 25    | 50  | 20 min   |
+| 2     | 50    | 100 | 20 min   |
+| 3     | 75    | 150 | 20 min   |
+| 4     | 100   | 200 | 15 min   |
+| 5     | 150   | 300 | 15 min   |
+`
+  },
+  {
+    id: 'linguistics',
+    title: 'Morphosyntactic Alignment Research',
+    date: '2026-01-22',
+    tags: ['linguistics', 'research', 'typology'],
+    body: `## Ergative-Absolutive Patterns in Basque
+
+Interesting findings from the Hualde (2003) corpus analysis:
+
+### Key Observations
+- Basque maintains a **tripartite system** in some dialects
+- The ergative marker \`-k\` appears consistently in transitive subjects
+- Absolutive (unmarked) serves as both intransitive S and transitive O
+
+### Cross-linguistic Comparison
+Comparing with other ergative languages:
+1. **Dyirbal** — strict syntactic ergativity
+2. **Hindi-Urdu** — split based on aspect (perfective = ergative)
+3. **Georgian** — splits across tense/aspect series
+4. **Basque** — morphologically ergative, syntactically mixed
+
+### Questions for Dr. Vasquez
+- How does the auxiliary verb agreement pattern interact with case marking?
+- Are there corpus frequency data for split-S constructions?
+- Connection to Greenberg's Universal 38?
+
+### Reading Queue
+- Dixon (1994) *Ergativity* — ch. 4-6 still unread
+- Coon (2013) on Mayan TAM splits
+- Polinsky (2016) deconstructing ergativity
+
+> Need to revisit the fieldwork notes from the Basque Summer School recordings.
+`
+  },
+  {
+    id: 'clawdbot-dev',
+    title: 'Clawdbot Development Notes',
+    date: '2026-01-27',
+    tags: ['clawdbot', 'dev', 'ai'],
+    body: `## Current Architecture
+
+Working on making Clawdbot more capable as a personal assistant.
+
+### Components
+- **Gateway**: Node.js daemon managing connections
+- **Channels**: Telegram (primary), Discord (secondary)
+- **Tools**: Browser control, file ops, shell exec, web search
+- **Canvas**: HTML rendering for rich output
+- **Nodes**: Paired devices (phone, desktop)
+
+### Today's Work
+Explored the "Second Brain" concept — want Clawdbot to help manage:
+- Daily journal entries
+- Research notes
+- Project documentation  
+- Quick capture / fleeting notes
+
+### Architecture Ideas
+\`\`\`
+brain/
+├── journal/
+│   └── 2026-01-27.md
+├── research/
+│   └── linguistics/
+├── projects/
+│   └── poker-club/
+└── inbox/
+    └── quick-capture.md
+\`\`\`
+
+### Next Steps
+- [ ] Build prototype viewer UIs
+- [ ] Implement markdown file watcher
+- [ ] Add Telegram quick-capture command
+- [ ] Graph view of linked notes
+- [ ] Daily review automation
+`
+  },
+  {
+    id: 'health-tracking',
+    title: 'Diet & Health Protocol',
+    date: '2026-01-20',
+    tags: ['health', 'diet', 'tracking'],
+    body: `## Current Protocol — January 2026
+
+### Diet
+Doing a modified **protein-priority** approach:
+- Target: 180g protein/day
+- Eating window: 11am - 7pm (rough 16:8)
+- Staples: chicken thighs, eggs, Greek yogurt, protein shakes
+- Tracking in MacroFactor app
+
+### Supplements
+- Creatine: 5g daily
+- Vitamin D: 5000 IU (winter)
+- Magnesium glycinate: 400mg before bed
+- Fish oil: 2g EPA/DHA
+
+### Exercise
+- 3x/week lifting (PPL split)
+- 2x/week walking (30+ min)
+- Trying to add 1x/week basketball
+
+### Metrics to Track
+- **Weight**: weekly average (not daily fluctuations)
+- **Sleep**: 7+ hours target, tracking with phone
+- **Energy**: subjective 1-10 daily rating
+- **Lifts**: progressive overload tracking
+
+### Notes
+The magnesium has noticeably improved sleep quality. Went from ~6.2 avg to ~7.1 hours in the last 2 weeks. Worth the investment.
+
+> Reminder: blood panel scheduled for February 15th
+`
+  },
+  {
+    id: 'ai-setup',
+    title: 'AI Assistant Ecosystem Setup',
+    date: '2026-01-28',
+    tags: ['ai', 'setup', 'tools'],
+    body: `## My AI Stack
+
+Documenting the current setup for reference.
+
+### Primary: Clawdbot (Claude)
+- Running via Telegram
+- Capabilities: code gen, web search, browser control, file management
+- Model: Claude Opus 4.5
+- Custom tools and canvas rendering
+
+### Use Cases
+1. **Coding assistant** — refactoring, debugging, new features
+2. **Research** — web searches, summarization, analysis
+3. **Writing** — drafts, editing, brainstorming
+4. **System admin** — shell commands, file ops
+5. **Personal assistant** — reminders, tracking, organization
+
+### Prompt Engineering Notes
+- Claude works best with clear, structured prompts
+- For code: specify language, framework, and constraints upfront
+- For research: ask for sources and confidence levels
+- \`AGENTS.md\` and \`TOOLS.md\` pattern works well for context
+
+### Future Plans
+- Voice interface via phone node
+- Automated daily briefings
+- Integration with Second Brain for persistent memory
+- Multi-agent workflows for complex tasks
+
+### Cost Tracking
+| Month | API Calls | Cost |
+|-------|-----------|------|
+| Nov   | ~2,400    | $85  |
+| Dec   | ~3,100    | $112 |
+| Jan   | ~3,800    | $140 |
+
+Costs going up but so is productivity. Worth it.
+`
+  },
+  {
+    id: 'journal-0128',
+    title: 'Journal — 2026-01-28',
+    date: '2026-01-28',
+    tags: ['journal', 'daily'],
+    body: `## Wednesday, January 28
+
+### Morning
+Woke up at 7:15, decent sleep (7.2 hrs). Had coffee and eggs, checked messages. Weather is cold — 18°F, classic Colorado January.
+
+### Work
+- Spent the morning on Clawdbot improvements
+- Had the idea to build a "Second Brain" viewer — prototyping different UI styles
+- The goal: have a place for all my notes, journals, research that's actually pleasant to browse
+
+### Afternoon
+- Poker club group chat was active — seems like Thursday nights are winning the poll
+- Read two chapters of the Dixon ergativity book
+- Quick gym session: push day (bench, OHP, lateral raises, tricep work)
+
+### Evening
+- Cooked chicken stir fry, hit protein target
+- Played some online poker (2 SNGs, 1st and 4th)
+- Worked on brain prototype designs
+
+### Thoughts
+I keep bouncing between tools for note-taking. Obsidian is great but feels heavy. Notion is too slow. Maybe building my own simple viewer that just renders markdown files is the move. Keep the files as plain \`.md\`, use Clawdbot to help manage them.
+
+> "The best system is the one you actually use."
+`
+  }
+];
+
+let currentDoc = null;
+
+function renderDocList(docs) {
+  const list = document.getElementById('docList');
+  list.innerHTML = docs.map(d => `
+    <div class="doc-item ${currentDoc?.id === d.id ? 'active' : ''}" onclick="selectDoc('${d.id}')">
+      <div class="title">${d.title}</div>
+      <div class="meta">${d.date}</div>
+      <div class="tags">${d.tags.map(t => `<span class="tag">#${t}</span>`).join('')}</div>
+    </div>
+  `).join('');
+}
+
+function selectDoc(id) {
+  currentDoc = DOCS.find(d => d.id === id);
+  const main = document.getElementById('mainContent');
+  main.innerHTML = `
+    <div class="doc-header">
+      <h2>${currentDoc.title}</h2>
+      <div class="date">${currentDoc.date}</div>
+      <div class="tags">${currentDoc.tags.map(t => `<span class="tag">#${t}</span>`).join('')}</div>
+    </div>
+    <div class="content">${marked.parse(currentDoc.body)}</div>
+  `;
+  renderDocList(getFilteredDocs());
+  document.querySelector('.sidebar')?.classList.remove('open');
+}
+
+function getFilteredDocs() {
+  const q = document.getElementById('search').value.toLowerCase();
+  if (!q) return DOCS;
+  return DOCS.filter(d =>
+    d.title.toLowerCase().includes(q) ||
+    d.tags.some(t => t.includes(q)) ||
+    d.body.toLowerCase().includes(q)
+  );
+}
+
+function filterDocs() { renderDocList(getFilteredDocs()); }
+
+renderDocList(DOCS);
+</script>
+</body>
+</html>

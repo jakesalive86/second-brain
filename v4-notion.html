@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Second Brain — Notion Style</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg2: #f7f6f3;
+    --bg3: #efeee9;
+    --fg: #37352f;
+    --fg2: #9b9a97;
+    --fg3: #6b6b6b;
+    --accent: #2eaadc;
+    --accent-soft: #e7f3f8;
+    --border: #e9e9e7;
+    --hover: #f1f1ef;
+    --cover1: linear-gradient(135deg, #fad0c4 0%, #ffd1ff 100%);
+    --cover2: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+    --cover3: linear-gradient(135deg, #c3cfe2 0%, #f5f7fa 100%);
+    --cover4: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%);
+    --cover5: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+    --cover6: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+  }
+  .dark {
+    --bg: #191919;
+    --bg2: #202020;
+    --bg3: #2f2f2f;
+    --fg: #e0e0e0;
+    --fg2: #888;
+    --fg3: #999;
+    --accent: #529cca;
+    --accent-soft: #1a3a4a;
+    --border: #333;
+    --hover: #2a2a2a;
+    --cover1: linear-gradient(135deg, #4a2040 0%, #3a1a4a 100%);
+    --cover2: linear-gradient(135deg, #1a3a3a 0%, #3a1a2a 100%);
+    --cover3: linear-gradient(135deg, #2a3040 0%, #2a2a35 100%);
+    --cover4: linear-gradient(135deg, #2a1a40 0%, #1a3040 100%);
+    --cover5: linear-gradient(135deg, #3a2a1a 0%, #3a2020 100%);
+    --cover6: linear-gradient(135deg, #1a2a40 0%, #1a3540 100%);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', sans-serif;
+    background: var(--bg);
+    color: var(--fg);
+    min-height: 100vh;
+    font-size: 16px;
+    line-height: 1.7;
+    transition: background 0.3s, color 0.3s;
+  }
+  /* Sidebar */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 260px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    transition: transform 0.25s, background 0.3s;
+  }
+  .sidebar-header {
+    padding: 16px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sidebar-header .avatar {
+    width: 24px; height: 24px;
+    border-radius: 4px;
+    background: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .sidebar-header .name { font-size: 14px; font-weight: 600; flex: 1; }
+  .theme-btn {
+    background: none; border: none; cursor: pointer;
+    font-size: 16px; padding: 4px;
+    color: var(--fg2);
+  }
+  .sidebar-section {
+    padding: 4px 8px;
+  }
+  .sidebar-section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--fg2);
+    padding: 8px 8px 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--fg3);
+    transition: background 0.1s;
+  }
+  .sidebar-item:hover { background: var(--hover); }
+  .sidebar-item.active { background: var(--hover); color: var(--fg); font-weight: 500; }
+  .sidebar-item .emoji { font-size: 16px; width: 22px; text-align: center; }
+  .sidebar-item .label { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sidebar-divider { border: none; border-top: 1px solid var(--border); margin: 8px 14px; }
+  /* Main area */
+  .main-area {
+    margin-left: 260px;
+    min-height: 100vh;
+    transition: margin-left 0.25s;
+  }
+  /* Cover image */
+  .doc-cover {
+    height: 200px;
+    width: 100%;
+    position: relative;
+  }
+  .doc-cover .cover-gradient {
+    width: 100%; height: 100%;
+  }
+  /* Page content */
+  .page {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 40px 80px;
+  }
+  .page-icon {
+    font-size: 64px;
+    margin-top: -42px;
+    position: relative;
+    z-index: 2;
+  }
+  /* Breadcrumb */
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--fg2);
+    margin: 16px 0 8px;
+  }
+  .breadcrumb a {
+    color: var(--fg2);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .breadcrumb a:hover { color: var(--fg); }
+  .breadcrumb .sep { color: var(--fg2); }
+  .page-title {
+    font-size: 40px;
+    font-weight: 700;
+    margin: 8px 0 4px;
+    line-height: 1.2;
+  }
+  .page-meta {
+    display: flex;
+    gap: 16px;
+    font-size: 13px;
+    color: var(--fg2);
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .emoji-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--bg2);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    cursor: default;
+  }
+  /* Table of contents */
+  .toc {
+    background: var(--bg2);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin: 20px 0;
+    border: 1px solid var(--border);
+  }
+  .toc-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--fg2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .toc-title .arrow { transition: transform 0.2s; }
+  .toc-title .arrow.collapsed { transform: rotate(-90deg); }
+  .toc-list { list-style: none; }
+  .toc-list.hidden { display: none; }
+  .toc-list li {
+    padding: 3px 0;
+    font-size: 13px;
+  }
+  .toc-list li a {
+    color: var(--fg3);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .toc-list li a:hover { color: var(--accent); }
+  .toc-list li.depth-3 { padding-left: 16px; }
+  /* Content blocks */
+  .content { font-size: 16px; }
+  .content h1,.content h2,.content h3 { margin: 32px 0 12px; }
+  .content h1 { font-size: 28px; }
+  .content h2 { font-size: 22px; }
+  .content h3 { font-size: 18px; }
+  .content p { margin: 8px 0; }
+  .content ul,.content ol { margin: 8px 0; padding-left: 24px; }
+  .content li { margin: 4px 0; }
+  .content code {
+    background: var(--bg2);
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-family: 'SFMono-Regular', 'Menlo', monospace;
+    font-size: 85%;
+    color: #eb5757;
+  }
+  .dark .content code { color: #ff7b7b; }
+  .content pre {
+    background: var(--bg2);
+    padding: 16px;
+    border-radius: 6px;
+    overflow-x: auto;
+    margin: 12px 0;
+  }
+  .content pre code { background: none; padding: 0; color: var(--fg); }
+  .content blockquote {
+    border-left: 3px solid var(--fg3);
+    padding: 4px 14px;
+    color: var(--fg2);
+    margin: 12px 0;
+  }
+  .content strong { font-weight: 600; }
+  .content a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  .content table { border-collapse: collapse; margin: 12px 0; width: 100%; font-size: 14px; }
+  .content th,.content td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+  .content th { background: var(--bg2); font-weight: 600; font-size: 13px; }
+  .content hr { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+  /* Toggle sections */
+  .toggle-block {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin: 12px 0;
+    overflow: hidden;
+  }
+  .toggle-header {
+    padding: 10px 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+    background: var(--bg2);
+    user-select: none;
+  }
+  .toggle-header .arr { transition: transform 0.2s; font-size: 12px; }
+  .toggle-header .arr.open { transform: rotate(90deg); }
+  .toggle-body { padding: 12px 14px; display: none; }
+  .toggle-body.open { display: block; }
+  /* Empty / home */
+  .home {
+    max-width: 720px;
+    margin: 80px auto;
+    padding: 0 40px;
+  }
+  .home h1 { font-size: 36px; margin-bottom: 8px; }
+  .home p { color: var(--fg2); margin-bottom: 24px; }
+  .home .doc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .home .doc-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: box-shadow 0.2s;
+  }
+  .home .doc-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+  .dark .home .doc-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.4); }
+  .home .doc-card .card-cover { height: 80px; }
+  .home .doc-card .card-info { padding: 12px; }
+  .home .doc-card .card-info .emoji { font-size: 24px; margin-bottom: 4px; }
+  .home .doc-card .card-info .title { font-size: 14px; font-weight: 600; }
+  .home .doc-card .card-info .date { font-size: 11px; color: var(--fg2); margin-top: 2px; }
+  /* Mobile */
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main-area { margin-left: 0; }
+    .page { padding: 0 20px 60px; }
+    .page-title { font-size: 28px; }
+    .home { margin: 40px auto; padding: 0 20px; }
+    .mobile-toggle {
+      display: block !important;
+      position: fixed; top: 12px; left: 12px; z-index: 30;
+      background: var(--bg2); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 6px; cursor: pointer;
+      font-size: 16px; color: var(--fg);
+    }
+  }
+  .mobile-toggle { display: none; }
+</style>
+</head>
+<body>
+<button class="mobile-toggle" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="avatar">J</div>
+    <span class="name">J's Brain</span>
+    <button class="theme-btn" onclick="document.body.classList.toggle('dark')">🌓</button>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-item active" onclick="showHome()">
+      <span class="emoji">🏠</span>
+      <span class="label">Home</span>
+    </div>
+  </div>
+  <hr class="sidebar-divider">
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Pages</div>
+    <div id="sidebarDocs"></div>
+  </div>
+</aside>
+<div class="main-area" id="mainArea"></div>
+
+<script>
+const DOCS = [
+  {
+    id: 'poker-club', icon: '🃏', folder: 'Projects', cover: 'cover1',
+    title: 'Poker Club Season Planning',
+    date: '2026-01-25',
+    tags: [['🎯','planning'],['🃏','poker'],['👥','club']],
+    body: `## Season 3 Structure\n\nWe need to lock down the format for the next season.\n\n### Format Options\n- **10-week season** with points leaderboard\n- Buy-in: $20/session, $50 for finale\n- Top 3 on leaderboard get into the finale freeroll\n\n### Player Management\n- Cap at 9 per table, 2 tables max\n- Waitlist system via group chat\n- Late registration: first 3 levels only\n\n### Action Items\n- [ ] Poll the group on preferred night (Thurs vs Fri)\n- [ ] Order new chip set\n- [ ] Update the spreadsheet tracker\n- [ ] Draft season rules document\n\n> "The money you save by folding bad hands is worth just as much as the money you win by playing good ones."\n\n### Blind Structure\n| Level | Small | Big | Duration |\n|-------|-------|-----|----------|\n| 1     | 25    | 50  | 20 min   |\n| 2     | 50    | 100 | 20 min   |\n| 3     | 75    | 150 | 20 min   |\n| 4     | 100   | 200 | 15 min   |\n| 5     | 150   | 300 | 15 min   |`
+  },
+  {
+    id: 'linguistics', icon: '🔤', folder: 'Research', cover: 'cover2',
+    title: 'Morphosyntactic Alignment Research',
+    date: '2026-01-22',
+    tags: [['📚','research'],['🗣️','linguistics'],['🌍','typology']],
+    body: `## Ergative-Absolutive Patterns in Basque\n\nInteresting findings from the Hualde (2003) corpus analysis:\n\n### Key Observations\n- Basque maintains a **tripartite system** in some dialects\n- The ergative marker \`-k\` appears consistently in transitive subjects\n- Absolutive (unmarked) serves as both intransitive S and transitive O\n\n### Cross-linguistic Comparison\n1. **Dyirbal** — strict syntactic ergativity\n2. **Hindi-Urdu** — split based on aspect\n3. **Georgian** — splits across tense/aspect series\n4. **Basque** — morphologically ergative, syntactically mixed\n\n### Questions for Dr. Vasquez\n- How does the auxiliary verb agreement pattern interact with case marking?\n- Connection to Greenberg's Universal 38?\n\n### Reading Queue\n- Dixon (1994) *Ergativity*\n- Coon (2013) on Mayan TAM splits\n- Polinsky (2016) deconstructing ergativity`
+  },
+  {
+    id: 'clawdbot-dev', icon: '🤖', folder: 'Projects', cover: 'cover4',
+    title: 'Clawdbot Development Notes',
+    date: '2026-01-27',
+    tags: [['🤖','ai'],['💻','dev'],['🚀','clawdbot']],
+    body: `## Current Architecture\n\n### Components\n- **Gateway**: Node.js daemon managing connections\n- **Channels**: Telegram (primary), Discord (secondary)\n- **Tools**: Browser control, file ops, shell exec, web search\n- **Canvas**: HTML rendering for rich output\n- **Nodes**: Paired devices (phone, desktop)\n\n### Second Brain Integration\nExplored the concept — want Clawdbot to help manage:\n- Daily journal entries\n- Research notes\n- Project documentation\n- Quick capture / fleeting notes\n\n### Architecture Ideas\n\`\`\`\nbrain/\n├── journal/\n├── research/\n├── projects/\n└── inbox/\n\`\`\`\n\n### Next Steps\n- [ ] Build prototype viewer UIs\n- [ ] Implement markdown file watcher\n- [ ] Add Telegram quick-capture command\n- [ ] Graph view of linked notes`
+  },
+  {
+    id: 'health-tracking', icon: '💪', folder: 'Personal', cover: 'cover5',
+    title: 'Diet & Health Protocol',
+    date: '2026-01-20',
+    tags: [['💪','health'],['🥩','diet'],['📊','tracking']],
+    body: `## Current Protocol — January 2026\n\n### Diet\n- Target: 180g protein/day\n- Eating window: 11am - 7pm (16:8)\n- Staples: chicken thighs, eggs, Greek yogurt, protein shakes\n\n### Supplements\n- Creatine: 5g daily\n- Vitamin D: 5000 IU\n- Magnesium glycinate: 400mg\n- Fish oil: 2g EPA/DHA\n\n### Exercise\n- 3x/week lifting (PPL split)\n- 2x/week walking (30+ min)\n- 1x/week basketball (goal)\n\n### Notes\nMagnesium has noticeably improved sleep. ~6.2 → ~7.1 hrs avg.\n\n> Blood panel scheduled for February 15th`
+  },
+  {
+    id: 'ai-setup', icon: '🧠', folder: 'Projects', cover: 'cover6',
+    title: 'AI Assistant Ecosystem Setup',
+    date: '2026-01-28',
+    tags: [['🧠','ai'],['🔧','setup'],['📱','tools']],
+    body: `## My AI Stack\n\n### Primary: Clawdbot (Claude)\n- Running via Telegram\n- Model: Claude Opus 4.5\n- Custom tools and canvas rendering\n\n### Use Cases\n1. **Coding assistant**\n2. **Research**\n3. **Writing**\n4. **System admin**\n5. **Personal assistant**\n\n### Prompt Engineering Notes\n- Claude works best with clear, structured prompts\n- \`AGENTS.md\` and \`TOOLS.md\` pattern works well for context\n\n### Cost Tracking\n| Month | API Calls | Cost |\n|-------|-----------|------|\n| Nov   | ~2,400    | $85  |\n| Dec   | ~3,100    | $112 |\n| Jan   | ~3,800    | $140 |`
+  },
+  {
+    id: 'journal-0128', icon: '📓', folder: 'Journal', cover: 'cover3',
+    title: 'Journal — 2026-01-28',
+    date: '2026-01-28',
+    tags: [['📓','journal'],['📅','daily']],
+    body: `## Wednesday, January 28\n\n### Morning\nWoke up at 7:15, decent sleep (7.2 hrs). Coffee and eggs. 18°F — classic Colorado January.\n\n### Work\n- Clawdbot improvements all morning\n- Had the idea to build a "Second Brain" viewer\n- Prototyping different UI styles\n\n### Afternoon\n- Poker club poll: Thursday winning\n- Read Dixon ergativity ch. 4-5\n- Push day at gym\n\n### Evening\n- Chicken stir fry, hit protein target\n- 2 SNGs online (1st and 4th)\n- Brain prototype designs\n\n### Thoughts\nMaybe building my own simple viewer that just renders markdown files is the move.\n\n> "The best system is the one you actually use."`
+  }
+];
+
+function buildSidebar() {
+  document.getElementById('sidebarDocs').innerHTML = DOCS.map(d =>
+    `<div class="sidebar-item" data-id="${d.id}" onclick="selectDoc('${d.id}')">
+      <span class="emoji">${d.icon}</span>
+      <span class="label">${d.title}</span>
+    </div>`
+  ).join('');
+}
+
+function showHome() {
+  document.querySelectorAll('.sidebar-item').forEach(el => el.classList.remove('active'));
+  document.querySelector('.sidebar-item:first-child')?.classList.add('active');
+  document.getElementById('mainArea').innerHTML = `
+    <div class="home">
+      <h1>🧠 Second Brain</h1>
+      <p>Your personal knowledge base. Click a page to open it.</p>
+      <div class="doc-grid">
+        ${DOCS.map(d => `
+          <div class="doc-card" onclick="selectDoc('${d.id}')">
+            <div class="card-cover" style="background:var(--${d.cover})"></div>
+            <div class="card-info">
+              <div class="emoji">${d.icon}</div>
+              <div class="title">${d.title}</div>
+              <div class="date">${d.date}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function extractHeadings(body) {
+  const lines = body.split('\n');
+  const headings = [];
+  lines.forEach(line => {
+    const m = line.match(/^(#{2,3})\s+(.+)/);
+    if (m) headings.push({ depth: m[1].length, text: m[2], id: m[2].toLowerCase().replace(/[^a-z0-9]+/g, '-') });
+  });
+  return headings;
+}
+
+function selectDoc(id) {
+  const d = DOCS.find(x => x.id === id);
+  document.querySelectorAll('.sidebar-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.id === id);
+  });
+  const headings = extractHeadings(d.body);
+  const tocHTML = headings.length > 1 ? `
+    <div class="toc">
+      <div class="toc-title" onclick="this.querySelector('.arrow').classList.toggle('collapsed');this.nextElementSibling.classList.toggle('hidden')">
+        <span class="arrow">▾</span> Table of Contents
+      </div>
+      <ul class="toc-list">
+        ${headings.map(h => `<li class="depth-${h.depth}"><a onclick="document.getElementById('${h.id}')?.scrollIntoView({behavior:'smooth'})">${h.text}</a></li>`).join('')}
+      </ul>
+    </div>
+  ` : '';
+
+  // Add IDs to headings in rendered HTML
+  const renderer = new marked.Renderer();
+  renderer.heading = function({tokens, depth}) {
+    const text = this.parser.parseInline(tokens);
+    const hid = text.replace(/<[^>]+>/g,'').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    return `<h${depth} id="${hid}">${text}</h${depth}>`;
+  };
+
+  document.getElementById('mainArea').innerHTML = `
+    <div class="doc-cover"><div class="cover-gradient" style="background:var(--${d.cover})"></div></div>
+    <div class="page">
+      <div class="page-icon">${d.icon}</div>
+      <div class="breadcrumb">
+        <a onclick="showHome()">🏠 Home</a>
+        <span class="sep">/</span>
+        <a>${d.folder}</a>
+        <span class="sep">/</span>
+        <span style="color:var(--fg)">${d.title}</span>
+      </div>
+      <h1 class="page-title">${d.title}</h1>
+      <div class="page-meta">
+        <span>📅 ${d.date}</span>
+        ${d.tags.map(([emoji, label]) => `<span class="emoji-tag">${emoji} ${label}</span>`).join('')}
+      </div>
+      ${tocHTML}
+      <div class="content">${marked.parse(d.body, { renderer })}</div>
+    </div>
+  `;
+  document.querySelector('.sidebar')?.classList.remove('open');
+}
+
+buildSidebar();
+showHome();
+</script>
+</body>
+</html>
